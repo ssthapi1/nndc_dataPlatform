@@ -11,7 +11,10 @@ from nndc.config.feed_config import (
 
 from nndc.engine.result_model import build_result
 from nndc.validators.file_validators import get_valid_files_for_feed
-from nndc.utils.io_utils import get_required_group_headers
+from nndc.utils.io_utils import (
+    get_required_group_headers,
+    normalize_transfer_columns,
+)
 
 
 def validate_headers(site, landing_path, files, feed_name, cfg):
@@ -46,6 +49,9 @@ def validate_headers(site, landing_path, files, feed_name, cfg):
                 .option("inferSchema", False)
                 .load(path)
             )
+
+            if feed_name == "TRANSFER":
+                df = normalize_transfer_columns(df)
 
             actual_headers = [c.upper().strip() for c in df.columns]
             actual_header_set = set(actual_headers)

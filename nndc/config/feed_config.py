@@ -55,7 +55,7 @@ FILE_HAS_HEADER=True
 # SITES
 # =====================================================
 sites =[
-    "JHU"
+    "JHU_test"
     #,"site2"
 ]
 
@@ -239,8 +239,8 @@ feed_config = {
         "required_headers": [
             "ORIGIN",
             "TRANSID",
-            "BEGINDT",
-            "ENDDT"
+            "EXTRACT_BEGINDT",
+            "EXTRACT_ENDDT"
         ],
 
         "preferred_headers": [
@@ -267,15 +267,16 @@ feed_config = {
             },
 
             "TRANSID": {
-                "datatype": "integer"
+                "datatype": "integer",
+                "max_length": 10
             },
 
-            "RAW_BEGINDT": {
+            "EXTRACT_BEGINDT": {
                 "datatype": "date",
                 "format": "yyyy-MM-dd"
             },
 
-            "RAW_ENDDT": {
+            "EXTRACT_ENDDT": {
                 "datatype": "date",
                 "format": "yyyy-MM-dd"
             },
@@ -433,11 +434,12 @@ feed_config = {
             "PHQ9Q9",
             "PHQ9Q10",
             "PHQ9SCORE",
-            "ISCOMPLETE",
             "ENCOUNTERID"
         ],
 
-        "optional_headers": [],
+        "optional_headers": [
+            "ISCOMPLETE",
+        ],
 
         "site_primary_key": [
             "MEASUREID"
@@ -463,8 +465,8 @@ feed_config = {
             "PHQ9Q8": {"datatype": "string", "max_length": 1},
             "PHQ9Q9": {"datatype": "string", "max_length": 1},
             "PHQ9Q10": {"datatype": "string", "max_length": 1},
-            "PHQ9SCORE": {"datatype": "integer", "max_length": 10},
-            "ISCOMPLETE": {"datatype": "integer", "max_length": 1},
+            "PHQ9SCORE": {"datatype": "integer", "max_length": 2},
+            "ISCOMPLETE": {"datatype": "string", "max_length": 1},
             "ENCOUNTERID": {"datatype": "string", "max_length": 50}
         },
 
@@ -503,11 +505,12 @@ feed_config = {
             "GAD7Q7",
             "GAD7Q8",
             "GAD7SCORE",
-            "ISCOMPLETE",
             "ENCOUNTERID"
         ],
 
-        "optional_headers": [],
+        "optional_headers": [
+            "ISCOMPLETE",
+        ],
 
         "site_primary_key": [
             "MEASUREID"
@@ -531,8 +534,8 @@ feed_config = {
             "GAD7Q6": {"datatype": "string", "max_length": 1},
             "GAD7Q7": {"datatype": "string", "max_length": 1},
             "GAD7Q8": {"datatype": "string", "max_length": 1},
-            "GAD7SCORE": {"datatype": "integer", "max_length": 10},
-            "ISCOMPLETE": {"datatype": "integer", "max_length": 1},
+            "GAD7SCORE": {"datatype": "integer", "max_length": 2},
+            "ISCOMPLETE": {"datatype": "string", "max_length": 1},
             "ENCOUNTERID": {"datatype": "string", "max_length": 50}
         },
 
@@ -558,7 +561,8 @@ feed_config = {
             "ORIGIN",
             "PATID",
             "MEASUREID",
-            "CREATEDT"
+            "CREATEDT",
+            "BASELINE"
         ],
 
         "preferred_headers": [
@@ -573,13 +577,13 @@ feed_config = {
             "CSSRSQ7",
             "CSSRSQ7A",
             "CSSRSQ7B",
-            "CSSRSSCORE",
-            "BASELINE"
+            "ENCOUNTERID",
         ],
 
         "optional_headers": [
             "ISCOMPLETE",
-            "ENCOUNTERID"
+            
+            "CSSRSSCORE",
         ],
 
         "site_primary_key": [
@@ -610,7 +614,7 @@ feed_config = {
             "CSSRSQ7B": {"datatype": "string", "max_length": 3},
 
             "CSSRSSCORE": {"datatype": "integer", "max_length": 2},
-            "BASELINE": {"datatype": "integer", "max_length": 1},
+            "BASELINE": {"datatype": "string", "max_length": 1},
             "ISCOMPLETE": {"datatype": "string", "max_length": 1},
             "ENCOUNTERID": {"datatype": "string", "max_length": 50}
         },
@@ -752,131 +756,6 @@ feed_config = {
             }
         }
     }, # End of Procedures
-
-    # Condition
-    "CONDITION": {
-        "base_filename": "CONDITION",
-
-        "required_in_batch": False,
-
-        "required_headers": [
-            "ORIGIN",
-            "CONDITIONID",
-            "PATID",
-            "ENCOUNTERID",
-            "REPORT_DATE",
-            "CONDITION",
-            "CONDITION_TYPE"
-        ],
-
-        "preferred_headers": [
-            "RESOLVE_DATE",
-            "ONSET_DATE",
-            "CONDITION_STATUS",
-            "CONDITION_SOURCE",
-            "RAW_CONDITION_STATUS",
-            "RAW_CONDITION",
-            "RAW_CONDITION_TYPE",
-            "RAW_CONDITION_SOURCE"
-        ],
-
-        "optional_headers": [],
-
-        "site_primary_key": [
-            "CONDITIONID"
-        ],
-
-        "master_primary_key": [
-            "ORIGIN",
-            "CONDITIONID"
-        ],
-
-        "destination_generated_columns": {
-            "CONDITIONID": {
-                "datatype": "BIGINT",
-                "generation": "identity",
-                "identity_mode": "always",
-                "replace_uploaded_value": True
-            }
-        },
-
-        "columns": {
-            "ORIGIN": {
-                "datatype": "string",
-                "max_length": 20
-            },
-
-            "CONDITIONID": {
-                "datatype": "string",
-                "max_length": 50
-            },
-
-            "PATID": {
-                "datatype": "string",
-                "max_length": 50
-            },
-
-            "ENCOUNTERID": {
-                "datatype": "string",
-                "max_length": 50
-            },
-
-            "REPORT_DATE": {
-                "datatype": "date",
-                "format": "yyyy-MM-dd"
-            },
-
-            "RESOLVE_DATE": {
-                "datatype": "date",
-                "format": "yyyy-MM-dd"
-            },
-
-            "ONSET_DATE": {
-                "datatype": "date",
-                "format": "yyyy-MM-dd"
-            },
-
-            "CONDITION_STATUS": {
-                "datatype": "string",
-                "max_length": 2
-            },
-
-            "CONDITION": {
-                "datatype": "string",
-                "max_length": 50
-            },
-
-            "CONDITION_TYPE": {
-                "datatype": "string",
-                "max_length": 2
-            },
-
-            "CONDITION_SOURCE": {
-                "datatype": "string",
-                "max_length": 2
-            },
-
-            "RAW_CONDITION_STATUS": {
-                "datatype": "string",
-                "max_length": 50
-            },
-
-            "RAW_CONDITION": {
-                "datatype": "string",
-                "max_length": 50
-            },
-
-            "RAW_CONDITION_TYPE": {
-                "datatype": "string",
-                "max_length": 50
-            },
-
-            "RAW_CONDITION_SOURCE": {
-                "datatype": "string",
-                "max_length": 50
-            }
-        }
-    }, # End of Condition
 
     # Condition
     "CONDITION": {
@@ -1104,7 +983,7 @@ feed_config = {
 
             "MEASURE_TIME": {
                 "datatype": "string",
-                "max_length": 23,
+                "max_length": 8,
                 "format": "HH:mm:ss"
             },
 
@@ -1252,7 +1131,8 @@ feed_config = {
             "RAW_RX_DOSE_ORDERED",
             "RAW_RX_DOSE_ORDERED_UNIT",
             "RAW_RX_ROUTE",
-            "RAW_RX_REFILLS"
+            "RAW_RX_REFILLS",
+            "RAW_RX_NDC"
         ],
 
         "optional_headers": [
@@ -1365,7 +1245,7 @@ feed_config = {
 
             "RAW_RX_MED_NAME": {
                 "datatype": "string",
-                "max_length": 200
+                "max_length": 256
             },
 
             "RAW_RX_FREQUENCY": {
@@ -1517,11 +1397,13 @@ feed_config = {
             },
 
             "MEDADMIN_DOSE_ADMIN_UNIT": {
-                "datatype": "string"
+                "datatype": "string",
+                "max_length": 50
             },
 
             "MEDADMIN_ROUTE": {
-                "datatype": "string"
+                "datatype": "string",
+                "max_length": 50
             },
 
             "MEDADMIN_SOURCE": {
@@ -1593,7 +1475,6 @@ feed_config = {
             "NORM_MODIFIER_LOW",
             "NORM_RANGE_HIGH",
             "NORM_MODIFIER_HIGH",
-            "RAW_UNIT",
             "SPECIMEN_DATE",
         ],
 
@@ -1695,7 +1576,7 @@ feed_config = {
 
             "SPECIMEN_TIME": {
                 "datatype": "string",
-                "max_length": 23,
+                "max_length": 8,
                 "format": "HH:mm:ss"
             },
 
@@ -1705,7 +1586,7 @@ feed_config = {
 
             "RESULT_TIME": {
                 "datatype": "string",
-                "max_length": 23,
+                "max_length": 8,
                 "format": "HH:mm:ss"
             },
 
@@ -1854,7 +1735,7 @@ feed_config = {
 
             "OBSCLIN_START_TIME": {
                 "datatype": "string",
-                "max_length": 23,
+                "max_length": 8,
                 "format": "HH:mm:ss"
             },
 
@@ -1864,7 +1745,7 @@ feed_config = {
 
             "OBSCLIN_STOP_TIME": {
                 "datatype": "string",
-                "max_length": 23,
+                "max_length": 8,
                 "format": "HH:mm:ss"
             },
 

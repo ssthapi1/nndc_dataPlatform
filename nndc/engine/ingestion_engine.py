@@ -13,6 +13,8 @@ from nndc.config.feed_config import (
 
 from nndc.validators.file_validators import get_valid_files_for_feed
 
+from nndc.utils.io_utils import normalize_transfer_columns
+
 from pyspark.sql.functions import (
     col,
     current_timestamp,
@@ -135,6 +137,9 @@ def prepare_feed_dataframe(
         .option("inferSchema", False)
         .load(source_path)
     )
+
+    if feed_name == "TRANSFER":
+        df = normalize_transfer_columns(df)
 
     # Standardize submitted column names to uppercase.
     for existing_column in df.columns:

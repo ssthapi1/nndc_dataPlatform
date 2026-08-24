@@ -12,6 +12,8 @@ from nndc.config.feed_config import (
     FILE_HAS_HEADER,
 )
 
+from nndc.utils.io_utils import normalize_transfer_columns
+
 
 def validate_required_values(site, landing_path, files, feed_name, cfg):
     """
@@ -47,6 +49,9 @@ def validate_required_values(site, landing_path, files, feed_name, cfg):
                 .option("inferSchema", False)
                 .load(path)
             )
+
+            if feed_name == "TRANSFER":
+                df = normalize_transfer_columns(df)
 
             # Normalize dataframe column lookup
             actual_cols = {c.upper().strip(): c for c in df.columns}
@@ -137,6 +142,9 @@ def validate_column_datatypes_and_lengths(site, landing_path, files, feed_name, 
                 .option("inferSchema", False)
                 .load(path)
             )
+
+            if feed_name == "TRANSFER":
+                df = normalize_transfer_columns(df)
 
             actual_cols = {c.upper().strip(): c for c in df.columns}
 
@@ -345,6 +353,9 @@ def validate_site_primary_key_uniqueness(site, landing_path, files, feed_name, c
                 .option("inferSchema", False)
                 .load(path)
             )
+
+            if feed_name == "TRANSFER":
+                df = normalize_transfer_columns(df)
 
             actual_cols = {
                 c.upper().strip(): c
