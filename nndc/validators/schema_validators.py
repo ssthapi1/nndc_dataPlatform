@@ -26,6 +26,10 @@ def validate_headers(site, landing_path, files, feed_name, cfg):
     required_headers = [h.upper().strip() for h in cfg.get("required_headers", [])]
     preferred_headers = [h.upper().strip() for h in cfg.get("preferred_headers", [])]
     optional_headers = [h.upper().strip() for h in cfg.get("optional_headers", [])]
+    required_header_groups = [
+        [h.upper().strip() for h in group]
+        for group in cfg.get("required_header_groups", [])
+    ]
     required_group_headers = [
         h.upper().strip()
         for h in get_required_group_headers(cfg)
@@ -77,6 +81,31 @@ def validate_headers(site, landing_path, files, feed_name, cfg):
                     "PASS",
                     "Required headers present."
                 ))
+
+            # Validate required header groups.
+            # At least one header from each configured group must be present.
+            for group in required_header_groups:
+                present_group_headers = [
+                    header
+                    for header in group
+                    if header in actual_header_set
+                ]
+                if not present_group_headers:
+                    results.append(build_result(
+                        site,
+                        feed_name,
+                        file_name,
+                        "FAIL",
+                        f"Missing required header group. At least one of: {group}"
+                    ))
+                else:
+                    results.append(build_result(
+                        site,
+                        feed_name,
+                        file_name,
+                        "PASS",
+                        f"Required header group satisfied. Present: {present_group_headers}"
+                    ))
 
             if missing_preferred:
                 results.append(build_result(

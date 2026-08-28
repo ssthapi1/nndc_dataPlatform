@@ -21,10 +21,15 @@ def validate_required_values(site, landing_path, files, feed_name, cfg):
 
     Rule:
       Every column listed in required_headers must be present AND
-      every row must have a non-null / non-blank value for that column.
+        every row must have a non-null / non-blank value for that column.
 
-    Missing required header itself is already caught by validate_headers(),
-    but this validator safely skips missing columns to avoid double-noise.
+      For every group listed in required_header_groups,
+        each row must have at least one non-null / non-blank value
+        among the columns in that group.
+
+    Missing required headers or completely missing required groups
+    are already caught by validate_headers(), so this validator
+    skips those cases to avoid duplicate/confusing failures.
     """
 
     spark = SparkSession.getActiveSession()
@@ -32,6 +37,10 @@ def validate_required_values(site, landing_path, files, feed_name, cfg):
 
     matched = get_valid_files_for_feed(files, cfg)
     required_headers = [h.upper().strip() for h in cfg.get("required_headers", [])]
+    required_header_groups = [
+        [h.upper().strip() for h in group]
+        for group in cfg.get("required_header_groups", [])
+    ]
 
     for file_name in matched:
         path = landing_path + file_name
@@ -90,6 +99,53 @@ def validate_required_values(site, landing_path, files, feed_name, cfg):
                         "PASS",
                         f"Required column populated: {required_col}"
                     ))
+            
+            # Required header groups:
+            # fail rows where ALL available columns in a group are null/blank
+            for group in required_header_groups:
+
+                group_cols = [
+                    actual_cols[col]
+                    for col in group
+                    if col in actual_cols
+                ]
+
+                # Missing group headers are handled by validate_headers()
+                if not group_cols:
+                    continue
+
+                all_blank = (
+                    F.col(group_cols[0]).isNull()
+                    | (F.trim(F.col(group_cols[0]).cast("string")) == "")
+                )
+
+                for col_name in group_cols[1:]:
+                    all_blank = all_blank & (
+                        F.col(col_name).isNull()
+                        | (F.trim(F.col(col_name).cast("string")) == "")
+                    )
+                
+                bad_count = df.filter(all_blank).count()
+
+                if bad_count > 0:
+                    results.append(build_result(
+                        site,
+                        feed_name,
+                        file_name,
+                        "FAIL",
+                        f"Required group has null/blank values in all columns: {group}. "
+                        f"Bad row count: {bad_count}"
+                    ))
+
+                else:
+                    results.append(build_result(
+                        site,
+                        feed_name,
+                        file_name,
+                        "PASS",
+                        f"Required group populated: {group}"
+                    ))
+            
 
         except Exception as e:
             results.append(build_result(
