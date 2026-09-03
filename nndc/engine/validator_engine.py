@@ -5,15 +5,29 @@ from nndc.validators.file_validators import (
 )
 
 from nndc.validators.schema_validators import validate_headers
+
 from nndc.validators.content_validators import (
     validate_required_values,
     validate_column_datatypes_and_lengths,
     validate_allowed_values,
-    validate_site_primary_key_uniqueness
+    validate_site_primary_key_uniqueness,
+    validate_expected_row_count
 )
+
+from pyspark.sql import SparkSession
+from nndc.utils.io_utils import load_feed_dataframes
 
 def run_validations(site, landing_path, files, feed_config, allowed_values_df):
     results = []
+
+    spark = SparkSession.getActiveSession()
+
+    feed_data = load_feed_dataframes(
+        spark,
+        landing_path,
+        files,
+        feed_config
+    ) 
 
     # Batch-level file check
     results.extend(validate_no_unexpected_files(site, files, feed_config))
@@ -30,23 +44,23 @@ def run_validations(site, landing_path, files, feed_config, allowed_values_df):
         )
 
         results.extend(
-            validate_headers(site, landing_path, files, feed_name, cfg)
+            validate_headers(site, landing_path, files, feed_name, cfg, feed_data)
         )
 
         results.extend(
-            validate_required_values(site, landing_path, files, feed_name, cfg)
+            validate_required_values(site, landing_path, files, feed_name, cfg, feed_data)
         )
 
         results.extend(
-            validate_column_datatypes_and_lengths(site, landing_path, files, feed_name, cfg)
+            validate_column_datatypes_and_lengths(site, landing_path, files, feed_name, cfg, feed_data)
         )
 
         results.extend(
-            validate_allowed_values(site, landing_path, files, feed_name, cfg, allowed_values_df)
+            validate_allowed_values(site, landing_path, files, feed_name, cfg, allowed_values_df, feed_data)
         )
 
         results.extend(
-            validate_site_primary_key_uniqueness(site, landing_path, files, feed_name, cfg)
+            validate_site_primary_key_uniqueness(site, landing_path, files, feed_name, cfg, feed_data)
         )
 
     return results

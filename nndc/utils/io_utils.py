@@ -70,8 +70,55 @@ def normalize_transfer_columns(df):
 
     return df
 
+def load_feed_dataframes(spark, landing_path, files, feed_config):
+    """
+    Load each submitted feed once for reuse across validations.
 
+    Feeds with zero or multiple matching files are skipped here;
+    file-level validation reports those conditions separately.
+    """
 
+    from nndc.validators.file_validators import get_valid_files_for_feed
+    from nndc.config.feed_config import (
+        FILE_DELIMITER,
+        FILE_QUOTECHAR,
+        FILE_ESCAPECHAR,
+        SPARK_FILE_ENCODING,
+        FILE_HAS_HEADER,
+    )
+
+    feed_data = {}
+
+    for feed_name, cfg in feed_config.items():
+        matched = get_valid_files_for_feed(files, cfg)
+
+        if len(matched) != 1:
+            continue
+
+        file_name = matched[0]
+
+        df = (
+            spark.read
+            .format("csv")
+            .option("header", FILE_HAS_HEADER)
+            .option("sep", FILE_DELIMITER)
+            .option("quote", FILE_QUOTECHAR)
+            .option("escape", FILE_ESCAPECHAR)
+            .option("encoding", SPARK_FILE_ENCODING)
+            .option("nullValue", "NULL")
+            .option("inferSchema", False)
+            .load(landing_path + file_name)
+        )
+
+        if feed_name == "TRANSFER":
+            df = normalize_transfer_columns(df)
+
+        feed_data[feed_name] = {
+            "file_name": file_name,
+            "df": df,
+        }
+
+    return feed_data
 
 
 
