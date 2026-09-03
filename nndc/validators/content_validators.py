@@ -363,6 +363,149 @@ def validate_column_datatypes_and_lengths(site, landing_path, files, feed_name, 
     return results
 
 
+def validate_allowed_values(site, landing_path, files, feed_name, cfg, allowed_values_df):
+    """
+    Validate submitted values against the official NNDC/PCORnet allowed-value file.
+
+    The reference dataframe contains:
+      TABLE_NAME
+      FIELD_NAME
+      VALUESET_ITEM
+
+    Blank/null submitted values are ignored here because required-value
+    validation is handled separately.
+    """
+
+    spark = SparkSession.getActiveSession()
+    results = []
+    matched = get_valid_files_for_feed(files, cfg)
+
+    # Official supplemental file uses LAB_RESULT_CM,
+    # while the ingestion feed is named LAB_RESULTS_CM.
+    valueset_table_name = (
+        "LAB_RESULT_CM"
+        if feed_name == "LAB_RESULTS_CM"
+        else feed_name
+    )
+
+    feed_values = (
+        allowed_values_df
+        .filter(
+            F.upper(F.trim(F.col("TABLE_NAME")))
+            == valueset_table_name.upper()
+        )
+    )
+
+    # No allowed-value definitions for this feed.
+    if feed_values.limit(1).count() == 0:
+        return results
+
+    value_set_fields = [
+        row["FIELD_NAME"].upper().strip()
+        for row in (
+            feed_values
+            .select("FIELD_NAME")
+            .distinct()
+            .collect()
+        )
+    ]
+
+    for file_name in matched:
+        path = landing_path + file_name
+
+        try:
+            df = (
+                spark.read
+                .format("csv")
+                .option("header", FILE_HAS_HEADER)
+                .option("sep", FILE_DELIMITER)
+                .option("quote", FILE_QUOTECHAR)
+                .option("escape", FILE_ESCAPECHAR)
+                .option("encoding", SPARK_FILE_ENCODING)
+                .option("nullValue", "NULL")
+                .option("inferSchema", False)
+                .load(path)
+            )
+
+            if feed_name == "TRANSFER":
+                df = normalize_transfer_columns(df)
+
+            actual_cols = {
+                c.upper().strip(): c
+                for c in df.columns
+            }
+
+            for field_name in value_set_fields:
+
+                # Column not submitted; header validation handles that.
+                if field_name not in actual_cols:
+                    continue
+
+                actual_col = actual_cols[field_name]
+
+                allowed_values = [
+                    row["VALUESET_ITEM"]
+                    for row in (
+                        feed_values
+                        .filter(
+                            F.upper(F.trim(F.col("FIELD_NAME")))
+                            == field_name
+                        )
+                        .select("VALUESET_ITEM")
+                        .distinct()
+                        .collect()
+                    )
+                ]
+
+                submitted_value = F.trim(
+                    F.col(actual_col).cast("string")
+                )
+
+                bad_count = (
+                    df
+                    .filter(
+                        F.col(actual_col).isNotNull()
+                        & (submitted_value != "")
+                        & ~submitted_value.isin(allowed_values)
+                    )
+                    .count()
+                )
+
+                if bad_count > 0:
+                    results.append(build_result(
+                        site,
+                        feed_name,
+                        file_name,
+                        "FAIL",
+                        f"Allowed value failed: {field_name}. "
+                        f"Bad row count: {bad_count}"
+                    ))
+                else:
+                    results.append(build_result(
+                        site,
+                        feed_name,
+                        file_name,
+                        "PASS",
+                        f"Allowed value passed: {field_name}"
+                    ))
+
+        except Exception as e:
+            results.append(build_result(
+                site,
+                feed_name,
+                file_name,
+                "FAIL",
+                f"Allowed value read error: {str(e)[:200]}"
+            ))
+        
+    return results
+
+
+
+
+
+
+
 
 def validate_site_primary_key_uniqueness(site, landing_path, files, feed_name, cfg):
     """

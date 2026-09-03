@@ -8,10 +8,11 @@ from nndc.validators.schema_validators import validate_headers
 from nndc.validators.content_validators import (
     validate_required_values,
     validate_column_datatypes_and_lengths,
+    validate_allowed_values,
     validate_site_primary_key_uniqueness
 )
 
-def run_validations(site, landing_path, files, feed_config):
+def run_validations(site, landing_path, files, feed_config, allowed_values_df):
     results = []
 
     # Batch-level file check
@@ -38,6 +39,10 @@ def run_validations(site, landing_path, files, feed_config):
 
         results.extend(
             validate_column_datatypes_and_lengths(site, landing_path, files, feed_name, cfg)
+        )
+
+        results.extend(
+            validate_allowed_values(site, landing_path, files, feed_name, cfg, allowed_values_df)
         )
 
         results.extend(
