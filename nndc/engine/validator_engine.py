@@ -16,7 +16,9 @@ from nndc.validators.content_validators import (
 
 from nndc.validators.cross_table_validators import (
     validate_feed_patids_exist_in_demographic,
-    validate_demographic_patids_present_in_encounter_and_diagnosis
+    validate_demographic_patids_present_in_encounter_and_diagnosis,
+    validate_feed_encounterids_exist_in_encounter,
+    validate_feed_patid_matches_encounter_patid
 )
 
 from pyspark.sql import SparkSession
@@ -78,6 +80,20 @@ def run_validations(site, landing_path, files, feed_config, allowed_values_df):
 
         results.extend(
             validate_demographic_patids_present_in_encounter_and_diagnosis(site,feed_data)
+        )
+
+        results.extend(
+            validate_feed_encounterids_exist_in_encounter(
+                site,
+                feed_data
+            )
+        )
+
+        results.extend(
+            validate_feed_patid_matches_encounter_patid(
+                site,
+                feed_data
+            )
         )
 
     return results

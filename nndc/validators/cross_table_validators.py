@@ -154,3 +154,203 @@ def validate_demographic_patids_present_in_encounter_and_diagnosis(
             ))
 
     return results
+
+
+
+
+
+
+
+
+def validate_feed_encounterids_exist_in_encounter(site, feed_data):
+    results = []
+
+    if "ENCOUNTER" not in feed_data:
+        return results
+
+    encounter_ids = (
+        feed_data["ENCOUNTER"]["df"]
+        .select(
+            F.trim(F.col("ENCOUNTERID").cast("string")).alias("ENCOUNTERID")
+        )
+        .filter(
+            F.col("ENCOUNTERID").isNotNull()
+            & (F.col("ENCOUNTERID") != "")
+        )
+        .distinct()
+    )
+
+    for feed_name, feed_info in feed_data.items():
+
+        if feed_name == "ENCOUNTER":
+            continue
+
+        df = feed_info["df"]
+
+        if "ENCOUNTERID" not in df.columns:
+            continue
+
+        feed_encounter_ids = (
+            df
+            .select(
+                F.trim(F.col("ENCOUNTERID").cast("string")).alias("ENCOUNTERID")
+            )
+            .filter(
+                F.col("ENCOUNTERID").isNotNull()
+                & (F.col("ENCOUNTERID") != "")
+            )
+            .distinct()
+        )
+
+        missing_count = (
+            feed_encounter_ids
+            .join(
+                encounter_ids,
+                on="ENCOUNTERID",
+                how="left_anti"
+            )
+            .count()
+        )
+        if missing_count > 0:
+            results.append(build_result(
+                site,
+                feed_name,
+                feed_info["file_name"],
+                "FAIL",
+                f"{missing_count} ENCOUNTERID(s) not found in ENCOUNTER."
+            ))
+        else:
+            results.append(build_result(
+                site,
+                feed_name,
+                feed_info["file_name"],
+                "PASS",
+                "All ENCOUNTERIDs found in ENCOUNTER."
+            ))
+
+    return results
+
+
+
+
+
+
+def validate_feed_patid_matches_encounter_patid(site, feed_data):
+    results = []
+
+    if "ENCOUNTER" not in feed_data:
+        return results
+
+    encounter_df = (
+        feed_data["ENCOUNTER"]["df"]
+        .select(
+            F.trim(F.col("ENCOUNTERID").cast("string")).alias("ENCOUNTERID"),
+            F.trim(F.col("PATID").cast("string")).alias("ENCOUNTER_PATID")
+        )
+        .filter(
+            F.col("ENCOUNTERID").isNotNull()
+            & (F.col("ENCOUNTERID") != "")
+        )
+        .distinct()
+    )
+
+    for feed_name, feed_info in feed_data.items():
+
+        if feed_name == "ENCOUNTER":
+            continue
+
+        df = feed_info["df"]
+
+        if "ENCOUNTERID" not in df.columns or "PATID" not in df.columns:
+            continue
+
+        feed_pairs = (
+            df
+            .select(
+                F.trim(F.col("ENCOUNTERID").cast("string")).alias("ENCOUNTERID"),
+                F.trim(F.col("PATID").cast("string")).alias("PATID")
+            )
+            .filter(
+                F.col("ENCOUNTERID").isNotNull()
+                & (F.col("ENCOUNTERID") != "")
+                & F.col("PATID").isNotNull()
+                & (F.col("PATID") != "")
+            )
+        )
+
+        mismatch_count = (
+            feed_pairs
+            .join(
+                encounter_df,
+                on="ENCOUNTERID",
+                how="inner"
+            )
+            .filter(
+                F.col("PATID") != F.col("ENCOUNTER_PATID")
+            )
+            .count()
+        )
+
+        if mismatch_count > 0:
+            results.append(build_result(
+                site,
+                feed_name,
+                feed_info["file_name"],
+                "FAIL",
+                f"{mismatch_count} row(s) have PATID inconsistent with ENCOUNTER."
+            ))
+        else:
+            results.append(build_result(
+                site,
+                feed_name,
+                feed_info["file_name"],
+                "PASS",
+                "PATID matches ENCOUNTER PATID."
+            ))
+
+    return results
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
