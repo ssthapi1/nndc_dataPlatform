@@ -14,6 +14,11 @@ from nndc.validators.content_validators import (
     validate_expected_row_count
 )
 
+from nndc.validators.cross_table_validators import (
+    validate_feed_patids_exist_in_demographic,
+    validate_demographic_patids_present_in_encounter_and_diagnosis
+)
+
 from pyspark.sql import SparkSession
 from nndc.utils.io_utils import load_feed_dataframes
 
@@ -61,6 +66,18 @@ def run_validations(site, landing_path, files, feed_config, allowed_values_df):
 
         results.extend(
             validate_site_primary_key_uniqueness(site, landing_path, files, feed_name, cfg, feed_data)
+        )
+
+        results.extend(
+            validate_expected_row_count(site, landing_path, files, feed_name, cfg, feed_data)
+        )
+
+        results.extend(
+            validate_feed_patids_exist_in_demographic(site, feed_data)
+        )
+
+        results.extend(
+            validate_demographic_patids_present_in_encounter_and_diagnosis(site,feed_data)
         )
 
     return results
