@@ -74,26 +74,13 @@ def run_validations(site, landing_path, files, feed_config, allowed_values_df):
             validate_expected_row_count(site, landing_path, files, feed_name, cfg, feed_data)
         )
 
-        results.extend(
-            validate_feed_patids_exist_in_demographic(site, feed_data)
-        )
+    # Batch-level cross-table checks
+    results.extend(validate_feed_patids_exist_in_demographic(site, feed_data))
 
-        results.extend(
-            validate_demographic_patids_present_in_encounter_and_diagnosis(site,feed_data)
-        )
+    results.extend(validate_demographic_patids_present_in_encounter_and_diagnosis(site,feed_data))
 
-        results.extend(
-            validate_feed_encounterids_exist_in_encounter(
-                site,
-                feed_data
-            )
-        )
+    results.extend(validate_feed_encounterids_exist_in_encounter(site,feed_data))
 
-        results.extend(
-            validate_feed_patid_matches_encounter_patid(
-                site,
-                feed_data
-            )
-        )
-
+    results.extend(validate_feed_patid_matches_encounter_patid(site,feed_data))
+        
     return results
