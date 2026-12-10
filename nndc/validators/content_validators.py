@@ -259,7 +259,9 @@ def validate_column_datatypes_and_lengths(site, landing_path, files, feed_name, 
                 df
                 .filter(
                     non_blank
-                    & F.col(actual_col).cast("int").isNull()
+                    & F.expr(
+                        f"try_cast(`{actual_col}` as int)"
+                    ).isNull()
                 )
                 .count()
             )

@@ -21,8 +21,14 @@ from nndc.validators.cross_table_validators import (
     validate_feed_patid_matches_encounter_patid
 )
 
+from nndc.validators.transfer_history_validators import (
+    validate_extract_window_continuity
+)
+
 from pyspark.sql import SparkSession
 from nndc.utils.io_utils import load_feed_dataframes
+
+
 
 def run_validations(site, landing_path, files, feed_config, allowed_values_df):
     results = []
@@ -82,5 +88,10 @@ def run_validations(site, landing_path, files, feed_config, allowed_values_df):
     results.extend(validate_feed_encounterids_exist_in_encounter(site,feed_data))
 
     results.extend(validate_feed_patid_matches_encounter_patid(site,feed_data))
+
+    # Historical checks against previously accepted site data
+    results.extend(
+        validate_extract_window_continuity(site, feed_data)
+    )
         
     return results

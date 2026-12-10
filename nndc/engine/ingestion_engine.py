@@ -20,6 +20,8 @@ from pyspark.sql.functions import (
     current_timestamp,
     lit,
     to_date,
+    coalesce,
+    when,
 )
 
 def get_transferid(
@@ -202,6 +204,81 @@ def prepare_feed_dataframe(
                 f"{feed_name}.{column_name}."
             )
 
+    # Calculate and add columns for PHQ9 and GAD7 total scores
+    if feed_name == "PHQ9":
+
+        score_items = [
+            f"PHQ9Q{i}"
+            for i in range(1, 10)
+        ]
+
+        any_answered = None
+        score_sum = None
+
+        for item in score_items:
+
+            item_present = col(item).isNotNull()
+            item_score = coalesce(
+                col(item).cast("int"),
+                lit(0)
+            )
+
+            any_answered = (
+                item_present
+                if any_answered is None
+                else (any_answered | item_present)
+            )
+
+            score_sum = (
+                item_score
+                if score_sum is None
+                else score_sum + item_score
+            )
+
+        df = df.withColumn(
+            "PHQ9SCORE",
+            when(any_answered, score_sum)
+            .otherwise(lit(None).cast("long"))
+        )
+
+
+    elif feed_name == "GAD7":
+
+        score_items = [
+            f"GAD7Q{i}"
+            for i in range(1, 8)
+        ]
+
+        any_answered = None
+        score_sum = None
+
+        for item in score_items:
+
+            item_present = col(item).isNotNull()
+            item_score = coalesce(
+                col(item).cast("int"),
+                lit(0)
+            )
+
+            any_answered = (
+                item_present
+                if any_answered is None
+                else (any_answered | item_present)
+            )
+
+            score_sum = (
+                item_score
+                if score_sum is None
+                else score_sum + item_score
+            )
+
+        df = df.withColumn(
+            "GAD7SCORE",
+            when(any_answered, score_sum)
+            .otherwise(lit(None).cast("long"))
+        )
+   
+    
     # Add standard ingestion metadata.
     df = (
         df
